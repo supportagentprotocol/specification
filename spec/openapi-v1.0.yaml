@@ -1,0 +1,146 @@
+openapi: 3.1.0
+info:
+  title: Open Support Agent Protocol (OSAP) Control Plane API
+  version: "1.0.0"
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+  description: >
+    Machine-readable OpenAPI 3.1 contract for OSAP v1.0 governance, propose-only bounded actuation,
+    monotonic single-writer fencing, Continuity Capsule BCDR handoff, and CISO Trust Receipts.
+servers:
+  - url: https://{control_plane_host}
+    variables:
+      control_plane_host:
+        default: casezero.io
+security:
+  - OidcWorkloadBearer: []
+  - PerAgentHmac: []
+paths:
+  /.well-known/support-agent.json:
+    get:
+      operationId: getSupportAgentManifest
+      summary: Retrieve signed OSAP v1.0 governance manifest & canonical SHA-256 fingerprint
+      security: []
+      responses:
+        "200":
+          description: OSAP v1.0 Support Agent Manifest
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/support-agent-manifest.schema.json"
+  /osap/v1/findings:
+    post:
+      operationId: submitFinding
+      summary: Submit a typed untrusted diagnostic finding (osap.finding.submit)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/finding.schema.json"
+      responses:
+        "200":
+          description: Finding accepted, scanned for prompt injection, and cross-checked against live signals
+        "401":
+          description: Missing or invalid per-agent identity credential
+        "403":
+          description: Agent contained or identity/scope denied
+  /osap/v1/actions/propose:
+    post:
+      operationId: proposeAction
+      summary: Propose ONE bounded runner capability (zero raw shell, zero self-approval)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/action-proposal.schema.json"
+      responses:
+        "200":
+          description: Proposal accepted and queued for human Step-Up OBO or bounded Autonomy Policy approval
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, proposal_id, status, self_approval_permitted]
+                properties:
+                  ok: { type: boolean }
+                  proposal_id: { type: string }
+                  status: { type: string, enum: [pending_approval, approved_readonly, policy_approved] }
+                  fence_version: { type: [integer, "null"] }
+                  requires_human_approval: { type: boolean }
+                  self_approval_permitted: { type: boolean, const: false }
+        "403":
+          description: RAW_SHELL_FORBIDDEN, IDENTITY_OR_SCOPE_DENIED, PROMPT_INJECTION_BLOCKED, CAPABILITY_NOT_ALLOWED, or CONTAINED
+        "409":
+          description: LOCK_CONFLICT or STALE_FENCE
+  /osap/v1/leases/acquire:
+    post:
+      operationId: acquireLease
+      summary: Acquire or renew a serialized single-writer blast-radius lease with monotonic fence_version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agent_key, resource_key, proposed_action]
+              properties:
+                agent_key: { type: string }
+                resource_key: { type: string }
+                proposed_action: { type: string }
+                case_reference: { type: string }
+                lease_seconds: { type: integer, minimum: 5, maximum: 3600 }
+      responses:
+        "200":
+          description: Lease granted or renewed
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/lease.schema.json"
+        "403":
+          description: IDENTITY_OR_SCOPE_DENIED or CONTAINED_BY_KILL_SWITCH
+        "409":
+          description: LOCK_CONFLICT or STALE_FENCE
+  /osap/v1/capsules/handoff:
+    post:
+      operationId: handoffContinuityCapsule
+      summary: Yield a mid-incident Continuity Capsule for BCDR failover to a backup agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/continuity-capsule.schema.json"
+      responses:
+        "200":
+          description: Continuity Capsule persisted and handed to backup agent with incremented fence_version
+  /osap/v1/receipts/{case_reference}:
+    get:
+      operationId: getTrustReceipt
+      summary: Retrieve signed SHA-256 CISO Trust Receipt for a governed incident
+      parameters:
+        - name: case_reference
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Signed OSAP v1.0 Trust Receipt
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/trust-receipt.schema.json"
+components:
+  securitySchemes:
+    OidcWorkloadBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived per-agent OIDC workload token (Entra FIC/MI, AWS STS, GCP WIF, or SPIFFE SVID).
+    PerAgentHmac:
+      type: apiKey
+      in: header
+      name: X-CaseZero-Signature
+      description: Per-agent HMAC-SHA256 signature (`sha256=<hex>`) paired with `X-CaseZero-Agent`, `X-CaseZero-Timestamp`, and `X-CaseZero-Nonce`.

@@ -10,7 +10,10 @@ This repository holds the normative **Open Support Agent Protocol (OSAP) v1.0** 
 ## Contents
 
 * [`spec/OSAP-v1.0.md`](spec/OSAP-v1.0.md) — Normative RFC 2119 protocol specification covering all 7 primitives and 6 CISO security invariants.
-* [`schemas/`](schemas/) — Canonical JSON Schemas:
+* [`spec/openapi-v1.0.yaml`](spec/openapi-v1.0.yaml) — Machine-readable **OpenAPI 3.1** specification for generating clients in any language.
+* [`spec/mcp-tools-v1.0.json`](spec/mcp-tools-v1.0.json) — Canonical **MCP `tools/list`** definitions (`osap_submit_finding`, `osap_propose_action`, `osap_acquire_lease`, `osap_handoff_capsule`).
+* [`spec/error-codes.md`](spec/error-codes.md) — Normative HTTP/error-code semantics (`403 CONTAINED`, `409 STALE_FENCE`, `403 RAW_SHELL_FORBIDDEN`, etc.).
+* [`schemas/`](schemas/) — Canonical Draft 2020-12 JSON Schemas:
   * `support-agent-manifest.schema.json` (`GET /.well-known/support-agent.json`)
   * `finding.schema.json` (`osap.finding.submit`)
   * `action-proposal.schema.json` (`osap.action.propose`)
@@ -22,8 +25,16 @@ This repository holds the normative **Open Support Agent Protocol (OSAP) v1.0** 
 ## Companion Repositories
 
 * Verifier CLI & GitHub Action: [`supportagentprotocol/conformance`](https://github.com/supportagentprotocol/conformance)
-* Python SDK & Drop-In Sidecar: [`supportagentprotocol/python-sdk`](https://github.com/supportagentprotocol/python-sdk)
+* Python SDK, Sidecar & Live Demo: [`supportagentprotocol/python-sdk`](https://github.com/supportagentprotocol/python-sdk)
+* TypeScript / Node.js SDK: [`supportagentprotocol/typescript-sdk`](https://github.com/supportagentprotocol/typescript-sdk)
 * Cloud IAM Guardrails & CISO RFP Kit: [`supportagentprotocol/cloud-policies`](https://github.com/supportagentprotocol/cloud-policies)
+
+## Try It Live Against the Reference Control Plane
+
+```bash
+git clone https://github.com/supportagentprotocol/conformance.git
+python conformance/osap_verify.py endpoint https://casezero.io --level 3
+```
 
 ## Reference Control Plane
 

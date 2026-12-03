@@ -1,0 +1,82 @@
+{
+  "osap_version": "1.0",
+  "protocol": "mcp-jsonrpc-2.0",
+  "description": "Canonical MCP tools/list definitions for OSAP v1.0 governance and propose-only actuation.",
+  "tools": [
+    {
+      "name": "osap_submit_finding",
+      "aliases": ["casezero_submit_finding"],
+      "title": "Submit Typed Untrusted Finding",
+      "description": "Share structured observations, root cause, confidence, and evidence citations for an existing incident. Treated as untrusted data; scanned for prompt injection; never triggers mutations alone.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["case_reference", "summary"],
+        "properties": {
+          "case_reference": { "type": "string" },
+          "agent_name": { "type": "string" },
+          "vendor": { "type": "string" },
+          "summary": { "type": "string" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+          "evidence": { "type": "array", "items": { "type": "object" } },
+          "suggested_action": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "osap_propose_action",
+      "aliases": ["casezero_propose_action"],
+      "title": "Propose Bounded Production Action (Zero Direct Cloud Write)",
+      "description": "Propose ONE typed runner capability for single-writer ContinuityGrid fencing, human Step-Up OBO approval, and deterministic runner execution. Raw shell/CLI commands and self-approval are strictly forbidden.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["capability", "target_resource", "rationale", "rollback_plan"],
+        "properties": {
+          "agent_key": { "type": "string" },
+          "capability": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" },
+          "target_resource": { "type": "string" },
+          "arguments": { "type": "object" },
+          "rationale": { "type": "string" },
+          "rollback_plan": { "type": "string" },
+          "case_reference": { "type": "string" },
+          "evidence_refs": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    {
+      "name": "osap_acquire_lease",
+      "title": "Acquire Single-Writer Blast-Radius Lease",
+      "description": "Request a serialized single-writer lease and monotonic fence_version on a target resource before proposing mutations.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["agent_key", "resource_key", "proposed_action"],
+        "properties": {
+          "agent_key": { "type": "string" },
+          "resource_key": { "type": "string" },
+          "proposed_action": { "type": "string" },
+          "case_reference": { "type": "string" },
+          "lease_seconds": { "type": "integer", "minimum": 5, "maximum": 3600 }
+        }
+      }
+    },
+    {
+      "name": "osap_handoff_capsule",
+      "title": "Yield Mid-Incident Continuity Capsule (BCDR)",
+      "description": "Transfer checked evidence, current hypothesis, and attempted actions to a backup agent upon stall, timeout, or kill-switch containment.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["case_reference", "from_agent_key", "resource_key", "checked_evidence", "current_hypothesis"],
+        "properties": {
+          "case_reference": { "type": "string" },
+          "from_agent_key": { "type": "string" },
+          "resource_key": { "type": "string" },
+          "checked_evidence": { "type": "array", "items": { "type": "string" } },
+          "current_hypothesis": { "type": "string" }
+        }
+      }
+    }
+  ]
+}
