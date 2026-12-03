@@ -27,6 +27,8 @@ This repository holds the normative **Open Support Agent Protocol (OSAP) v1.0** 
 * Verifier CLI & GitHub Action: [`supportagentprotocol/conformance`](https://github.com/supportagentprotocol/conformance)
 * Python SDK, Sidecar & Live Demo: [`supportagentprotocol/python-sdk`](https://github.com/supportagentprotocol/python-sdk)
 * TypeScript / Node.js SDK: [`supportagentprotocol/typescript-sdk`](https://github.com/supportagentprotocol/typescript-sdk)
+* C# / .NET SDK: [`supportagentprotocol/csharp-sdk`](https://github.com/supportagentprotocol/csharp-sdk)
+* Runnable Examples: [`supportagentprotocol/examples`](https://github.com/supportagentprotocol/examples)
 * Cloud IAM Guardrails & CISO RFP Kit: [`supportagentprotocol/cloud-policies`](https://github.com/supportagentprotocol/cloud-policies)
 
 ## Try It Live Against the Reference Control Plane
