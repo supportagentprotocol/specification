@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-support-agent-protocol.org/schemas/v1.0/action-proposal.schema.json",
+  "title": "OSAP v1.0 Propose-Only Bounded Action Proposal",
+  "description": "External agents propose ONE typed runner capability. Raw shell/CLI commands and self-approval are strictly forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["agent_key", "capability", "target_resource", "arguments", "rationale", "rollback_plan"],
+  "properties": {
+    "agent_key": { "type": "string", "pattern": "^[A-Za-z0-9._:-]{2,128}$" },
+    "capability": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+      "description": "Dot-namespaced typed capability identifier (e.g. apps.restart_revision, aks.scale_deployment). Raw CLI strings are forbidden."
+    },
+    "target_resource": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "arguments": { "type": "object" },
+    "rationale": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "case_reference": { "type": "string", "maxLength": 128 },
+    "evidence_refs": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 256 }
+    },
+    "rollback_plan": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "stop_conditions": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 300 }
+    },
+    "idempotency_key": { "type": "string", "maxLength": 128 }
+  }
+}

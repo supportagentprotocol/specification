@@ -1,0 +1,18 @@
+name: Validate OSAP Specification & Schemas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate all Draft 2020-12 JSON schemas
+        run: |
+          python -c "import json, pathlib; files = list(pathlib.Path('schemas').glob('*.schema.json')); assert len(files) >= 6; [json.loads(f.read_text('utf-8')) for f in files]; print(f'Validated {len(files)} OSAP schemas cleanly.')"

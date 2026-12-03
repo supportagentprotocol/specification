@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-support-agent-protocol.org/schemas/v1.0/lease.schema.json",
+  "title": "OSAP v1.0 Single-Writer Lease & Monotonic Fence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lock_id", "agent_key", "resource_key", "fence_version", "disposition", "lease_expires_at"],
+  "properties": {
+    "lock_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "agent_key": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "resource_key": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "conflict_group": { "type": "string", "maxLength": 256 },
+    "fence_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Strictly monotonic fencing token verified by the execution runner (stale fences fail with 409 STALE_FENCE)."
+    },
+    "disposition": {
+      "type": "string",
+      "enum": ["GRANTED", "RENEWED", "LOCK_CONFLICT", "STALE_FENCE", "CONTAINED_BY_KILL_SWITCH", "REFUSED_BY_COMMAND_POLICY"]
+    },
+    "lease_expires_at": { "type": "number" },
+    "case_reference": { "type": "string", "maxLength": 128 }
+  }
+}

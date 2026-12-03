@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-support-agent-protocol.org/schemas/v1.0/continuity-capsule.schema.json",
+  "title": "OSAP v1.0 Mid-Incident Continuity Capsule (BCDR Handoff)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "capsule_id",
+    "case_reference",
+    "from_agent_key",
+    "to_agent_key",
+    "resource_key",
+    "fence_version_issued",
+    "trigger_reason",
+    "checked_evidence",
+    "current_hypothesis",
+    "must_verify_before_write"
+  ],
+  "properties": {
+    "capsule_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "case_reference": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "from_agent_key": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "to_agent_key": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "resource_key": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "fence_version_issued": { "type": "integer", "minimum": 1 },
+    "trigger_reason": {
+      "type": "string",
+      "enum": ["kill_switch_containment", "agent_stalled", "circuit_breaker_open", "operator_handoff"]
+    },
+    "checked_evidence": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 512 }
+    },
+    "actions_already_attempted": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 512 }
+    },
+    "current_hypothesis": { "type": "string", "maxLength": 2000 },
+    "must_verify_before_write": { "type": "boolean", "const": true }
+  }
+}

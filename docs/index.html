@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Support Agent Protocol (OSAP v1.0)</title>
+  <style>
+    :root { --bg:#0b1020; --card:#121931; --fg:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --ok:#34d399; --border:#1e293b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+    .wrap { max-width:960px; margin:0 auto; padding:48px 24px 80px; }
+    .badge { display:inline-block; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:4px 10px; border-radius:999px; background:rgba(56,189,248,.14); color:var(--accent); border:1px solid rgba(56,189,248,.35); }
+    h1 { font-size:40px; line-height:1.15; margin:16px 0 12px; }
+    .lead { font-size:18px; color:var(--muted); max-width:740px; margin:0 0 28px; }
+    .cta { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:44px; }
+    .btn { text-decoration:none; font-weight:600; padding:11px 18px; border-radius:8px; font-size:14px; }
+    .btn-primary { background:var(--accent); color:#06101f; }
+    .btn-ghost { border:1px solid var(--border); color:var(--fg); background:var(--card); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:24px 0 40px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+    .card h3 { margin:0 0 8px; font-size:16px; color:var(--fg); }
+    .card p { margin:0; font-size:14px; color:var(--muted); }
+    code { background:#0a0f1f; border:1px solid var(--border); padding:2px 6px; border-radius:5px; font-size:13px; color:#e2e8f0; }
+    pre { background:#070b17; border:1px solid var(--border); padding:16px; border-radius:10px; overflow:auto; font-size:13px; }
+    footer { margin-top:56px; padding-top:20px; border-top:1px solid var(--border); color:var(--muted); font-size:13px; }
+    a { color:var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <span class="badge">OSAP v1.0 · Apache 2.0 · Layered over MCP &amp; A2A</span>
+    <h1>Support Agent Protocol</h1>
+    <p class="lead">
+      MCP gives agents hands. A2A gives agents a voice. <strong>OSAP</strong> gives enterprises the brakes,
+      per-agent identity, single-writer fencing, and CISO Trust Receipts for Support &amp; SRE AI agents touching production.
+    </p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/supportagentprotocol/specification/blob/main/spec/OSAP-v1.0.md">Read OSAP v1.0 Spec</a>
+      <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/conformance">Run osap-verify CLI</a>
+      <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/python-sdk">Python SDK &amp; Sidecar</a>
+      <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/cloud-policies">Azure / AWS / GCP Guardrails</a>
+    </div>
+
+    <h2>Three Certifiable Conformance Levels</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Level 1 · Consult-Safe</h3>
+        <p>Signed <code>/.well-known/support-agent.json</code>, per-agent OIDC/HMAC auth, fail-closed PII egress redaction, typed findings, and SHA-256 drift pinning.</p>
+      </div>
+      <div class="card">
+        <h3>Level 2 · Production Propose-Only</h3>
+        <p>Level 1 + <strong>Zero Direct Cloud Write</strong>, typed <code>osap.action.propose</code> (no raw shell, no self-approval), monotonic <code>fence_version</code> locking, and <code>&lt;1s</code> kill-switch halt.</p>
+      </div>
+      <div class="card">
+        <h3>Level 3 · Mission-Critical Resilient</h3>
+        <p>Level 2 + mid-incident <strong>Continuity Capsule</strong> BCDR handoff, deterministic <code>rollback_token</code>, independent verification, and signed CISO Trust Receipt.</p>
+      </div>
+    </div>
+
+    <h2>Verify an Agent in 10 Seconds</h2>
+    <pre><code>git clone https://github.com/supportagentprotocol/conformance.git
+python conformance/osap_verify.py manifest conformance/sample-manifest.json --level 3</code></pre>
+
+    <footer>
+      Open Support Agent Protocol (Apache 2.0) · Founding Maintainer &amp; Reference Control Plane:
+      <a href="https://casezero.io">CaseZero</a> (<a href="https://github.com/casezeroio">@casezeroio</a>)
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-support-agent-protocol.org/schemas/v1.0/finding.schema.json",
+  "title": "OSAP v1.0 Typed Untrusted Diagnostic Finding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["case_reference", "agent_key", "summary", "confidence", "observations"],
+  "properties": {
+    "case_reference": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "agent_key": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "vendor": { "type": "string", "maxLength": 128 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "root_cause": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "cause"],
+      "properties": {
+        "status": { "type": "string", "enum": ["confirmed", "probable", "suspected", "unknown"] },
+        "cause": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 1000 }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 256 }
+    },
+    "citations": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 256 }
+    },
+    "trust": { "type": "string", "const": "untrusted_external_agent_output" }
+  }
+}

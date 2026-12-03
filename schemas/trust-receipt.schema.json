@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://open-support-agent-protocol.org/schemas/v1.0/trust-receipt.schema.json",
+  "title": "OSAP v1.0 CISO Trust Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receipt_version",
+    "receipt_sha256",
+    "tenant_id",
+    "case_reference",
+    "zero_standing_saas_write_keys",
+    "identity_and_approval",
+    "external_agent_governance",
+    "fencing",
+    "execution",
+    "independent_verification"
+  ],
+  "properties": {
+    "receipt_version": { "type": "string", "const": "osap.receipt.v1" },
+    "receipt_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "tenant_id": { "type": "string" },
+    "case_reference": { "type": "string" },
+    "zero_standing_saas_write_keys": { "type": "boolean" },
+    "identity_and_approval": {
+      "type": "object",
+      "required": ["approver", "write_auth_mode"],
+      "properties": {
+        "approver": { "type": "string" },
+        "write_auth_mode": { "type": "string" },
+        "approval_grant_id": { "type": ["string", "null"] }
+      }
+    },
+    "external_agent_governance": {
+      "type": "object",
+      "required": ["consultations_count", "total_egress_redactions", "prompt_injections_quarantined"],
+      "properties": {
+        "consultations_count": { "type": "integer", "minimum": 0 },
+        "total_egress_redactions": { "type": "integer", "minimum": 0 },
+        "prompt_injections_quarantined": { "type": "integer", "minimum": 0 },
+        "consultations": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "fencing": {
+      "type": "object",
+      "properties": {
+        "highest_fence_version": { "type": ["integer", "null"] },
+        "competing_writes_blocked": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "properties": {
+        "runner_jobs": { "type": "array", "items": { "type": "object" } },
+        "rollback_tokens": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "independent_verification": {
+      "type": "object",
+      "required": ["passed", "status"],
+      "properties": {
+        "passed": { "type": ["boolean", "null"] },
+        "status": { "type": "string" },
+        "verified_at": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
