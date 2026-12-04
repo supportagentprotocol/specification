@@ -38,7 +38,6 @@ git clone https://github.com/supportagentprotocol/conformance.git
 python conformance/osap_verify.py control-plane https://casezero.io --level 3
 ```
 
-## Reference Control Plane & Whitepaper
+## Reference Control Plane
 
-* **Official Whitepaper:** [CaseZero & OSAP v1.0 Whitepaper](https://casezero.io/whitepaper)
-* Founded and maintained by [**CaseZero**](https://casezero.io) ([`github.com/casezeroio`](https://github.com/casezeroio)) under Apache 2.0.
+Founded and maintained by [**CaseZero**](https://casezero.io) ([`github.com/casezeroio`](https://github.com/casezeroio)) under Apache 2.0.
