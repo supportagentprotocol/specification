@@ -35,9 +35,10 @@ This repository holds the normative **Open Support Agent Protocol (OSAP) v1.0** 
 
 ```bash
 git clone https://github.com/supportagentprotocol/conformance.git
-python conformance/osap_verify.py endpoint https://casezero.io --level 3
+python conformance/osap_verify.py control-plane https://casezero.io --level 3
 ```
 
-## Reference Control Plane
+## Reference Control Plane & Whitepaper
 
-Founded and maintained by [**CaseZero**](https://casezero.io) ([`github.com/casezeroio`](https://github.com/casezeroio)) under Apache 2.0.
+* **Official Whitepaper:** [CaseZero & OSAP v1.0 Whitepaper](https://casezero.io/whitepaper)
+* Founded and maintained by [**CaseZero**](https://casezero.io) ([`github.com/casezeroio`](https://github.com/casezeroio)) under Apache 2.0.
