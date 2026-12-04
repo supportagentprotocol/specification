@@ -29,10 +29,15 @@ paths:
             application/json:
               schema:
                 $ref: "../schemas/support-agent-manifest.schema.json"
-  /osap/v1/findings:
+  /osap/v1/{tenant_id}/findings:
     post:
       operationId: submitFinding
       summary: Submit a typed untrusted diagnostic finding (osap.finding.submit)
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -46,10 +51,15 @@ paths:
           description: Missing or invalid per-agent identity credential
         "403":
           description: Agent contained or identity/scope denied
-  /osap/v1/actions/propose:
+  /osap/v1/{tenant_id}/actions/propose:
     post:
       operationId: proposeAction
       summary: Propose ONE bounded runner capability (zero raw shell, zero self-approval)
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -71,14 +81,21 @@ paths:
                   fence_version: { type: [integer, "null"] }
                   requires_human_approval: { type: boolean }
                   self_approval_permitted: { type: boolean, const: false }
+        "401":
+          description: AUTH_REQUIRED
         "403":
           description: RAW_SHELL_FORBIDDEN, IDENTITY_OR_SCOPE_DENIED, PROMPT_INJECTION_BLOCKED, CAPABILITY_NOT_ALLOWED, or CONTAINED
         "409":
           description: LOCK_CONFLICT or STALE_FENCE
-  /osap/v1/leases/acquire:
+  /osap/v1/{tenant_id}/leases/acquire:
     post:
       operationId: acquireLease
       summary: Acquire or renew a serialized single-writer blast-radius lease with monotonic fence_version
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -99,14 +116,37 @@ paths:
             application/json:
               schema:
                 $ref: "../schemas/lease.schema.json"
+        "401":
+          description: AUTH_REQUIRED
         "403":
           description: IDENTITY_OR_SCOPE_DENIED or CONTAINED_BY_KILL_SWITCH
         "409":
           description: LOCK_CONFLICT or STALE_FENCE
-  /osap/v1/capsules/handoff:
+  /osap/v1/{tenant_id}/leases/{lock_id}/release:
+    post:
+      operationId: releaseLease
+      summary: Release a single-writer blast-radius lease cleanly without auto-promoting competing agents
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: lock_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Lease released
+  /osap/v1/{tenant_id}/capsules/handoff:
     post:
       operationId: handoffContinuityCapsule
       summary: Yield a mid-incident Continuity Capsule for BCDR failover to a backup agent
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
       requestBody:
         required: true
         content:
@@ -116,11 +156,15 @@ paths:
       responses:
         "200":
           description: Continuity Capsule persisted and handed to backup agent with incremented fence_version
-  /osap/v1/receipts/{case_reference}:
+  /osap/v1/{tenant_id}/receipts/{case_reference}:
     get:
       operationId: getTrustReceipt
       summary: Retrieve signed SHA-256 CISO Trust Receipt for a governed incident
       parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
         - name: case_reference
           in: path
           required: true
@@ -142,5 +186,5 @@ components:
     PerAgentHmac:
       type: apiKey
       in: header
-      name: X-CaseZero-Signature
-      description: Per-agent HMAC-SHA256 signature (`sha256=<hex>`) paired with `X-CaseZero-Agent`, `X-CaseZero-Timestamp`, and `X-CaseZero-Nonce`.
+      name: X-OSAP-Signature
+      description: Per-agent HMAC-SHA256 signature (`sha256=<hex>`) paired with `X-OSAP-Agent`, `X-OSAP-Timestamp`, and `X-OSAP-Nonce`.

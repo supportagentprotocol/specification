@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://open-support-agent-protocol.org/schemas/v1.0/support-agent-manifest.schema.json",
+  "$id": "https://supportagentprotocol.io/schemas/v1.0/support-agent-manifest.schema.json",
   "title": "OSAP v1.0 Support Agent Governance Manifest",
   "description": "Served at GET /.well-known/support-agent.json by any OSAP-compliant Support or SRE agent (directly or via sidecar).",
   "type": "object",

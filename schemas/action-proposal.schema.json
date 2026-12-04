@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://open-support-agent-protocol.org/schemas/v1.0/action-proposal.schema.json",
+  "$id": "https://supportagentprotocol.io/schemas/v1.0/action-proposal.schema.json",
   "title": "OSAP v1.0 Propose-Only Bounded Action Proposal",
   "description": "External agents propose ONE typed runner capability. Raw shell/CLI commands and self-approval are strictly forbidden.",
   "type": "object",

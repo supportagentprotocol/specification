@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://open-support-agent-protocol.org/schemas/v1.0/finding.schema.json",
+  "$id": "https://supportagentprotocol.io/schemas/v1.0/finding.schema.json",
   "title": "OSAP v1.0 Typed Untrusted Diagnostic Finding",
   "type": "object",
   "additionalProperties": false,

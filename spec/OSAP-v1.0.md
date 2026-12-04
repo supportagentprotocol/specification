@@ -48,7 +48,8 @@ Agents sharing diagnostic findings **MUST** conform to [`schemas/finding.schema.
 - Control planes **MUST** cross-verify external findings against live telemetry before taking action and **MUST NEVER** mutate production solely from an unverified external finding.
 
 ### 3.4 Propose-Only Bounded Actuation (`osap.action.propose`)
-Agents proposing production changes **MUST** submit a typed proposal conforming to [`schemas/action-proposal.schema.json`](../schemas/action-proposal.schema.json) via MCP (`osap_propose_action` / `casezero_propose_action`), A2A (`metadata.casezeroActionProposal`), or REST (`POST /actions/propose`).
+Agents proposing production changes **MUST** submit a typed proposal conforming to [`schemas/action-proposal.schema.json`](../schemas/action-proposal.schema.json) via MCP (`osap_propose_action`), A2A (`metadata.osapActionProposal`), or REST (`POST /osap/v1/{tenant_id}/actions/propose`).
+- All per-agent HMAC-authenticated HTTP requests **MUST** use neutral **`X-OSAP-Agent`**, **`X-OSAP-Timestamp`**, **`X-OSAP-Nonce`**, and **`X-OSAP-Signature`** (`sha256=<hex>`) headers (control planes **MAY** accept vendor legacy aliases during migration).
 - `capability` **MUST** match an allow-listed capability identifier (e.g. `apps.restart_revision`, `aks.scale_deployment`).
 - Any shell metacharacters (`;`, `|`, `&`, `` ` ``, `$(`) or raw CLI prefixes (`az `, `kubectl `, `aws `, `gcloud `, `bash `, `rm `) **MUST** be rejected with `403 RAW_SHELL_FORBIDDEN`.
 - Arguments **MUST** be validated against the capability's JSON Schema; secret-like environment keys **MUST** be stripped.

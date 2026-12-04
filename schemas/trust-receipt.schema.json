@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://open-support-agent-protocol.org/schemas/v1.0/trust-receipt.schema.json",
+  "$id": "https://supportagentprotocol.io/schemas/v1.0/trust-receipt.schema.json",
   "title": "OSAP v1.0 CISO Trust Receipt",
   "type": "object",
   "additionalProperties": false,
