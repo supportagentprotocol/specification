@@ -12,7 +12,7 @@ servers:
   - url: https://{control_plane_host}
     variables:
       control_plane_host:
-        default: casezero.io
+        default: control-plane.example.com
 security:
   - OidcWorkloadBearer: []
   - PerAgentHmac: []

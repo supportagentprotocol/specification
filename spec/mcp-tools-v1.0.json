@@ -31,7 +31,6 @@
     },
     {
       "name": "osap_submit_finding",
-      "aliases": ["casezero_submit_finding"],
       "title": "Submit Typed Untrusted Finding",
       "description": "Share structured observations, root cause, confidence, and evidence citations. Pass case_reference if known, or target_resource to auto-correlate or create a governed case. Treated as untrusted data; scanned for prompt injection; never triggers mutations alone.",
       "inputSchema": {
@@ -52,9 +51,8 @@
     },
     {
       "name": "osap_propose_action",
-      "aliases": ["casezero_propose_action"],
       "title": "Propose Bounded Production Action (Zero Direct Cloud Write)",
-      "description": "Propose ONE typed runner capability (call osap_list_capabilities first to check valid names) for single-writer ContinuityGrid fencing, per-action argument-hashed approval (arguments_sha256), and deterministic runner execution. Raw shell/CLI commands and self-approval are strictly forbidden.",
+      "description": "Propose ONE typed runner capability (call osap_list_capabilities first to check valid names) for single-writer blast-radius fencing, per-action argument-hashed approval (arguments_sha256), and deterministic runner execution. Raw shell/CLI commands and self-approval are strictly forbidden.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,

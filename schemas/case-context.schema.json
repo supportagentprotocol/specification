@@ -47,6 +47,6 @@
         "how_to_propose_fix": { "type": "string" }
       }
     },
-    "trustshield_redactions": { "type": "integer", "minimum": 0 }
+    "egress_redactions": { "type": "integer", "minimum": 0 }
   }
 }

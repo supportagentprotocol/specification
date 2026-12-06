@@ -70,7 +70,7 @@ Agents proposing production changes **MUST** submit a typed proposal conforming 
 - Any shell metacharacters (`;`, `|`, `&`, `` ` ``, `$(`) or raw CLI prefixes (`az `, `kubectl `, `aws `, `gcloud `, `bash `, `rm `) **MUST** be rejected with `403 RAW_SHELL_FORBIDDEN`.
 - Arguments **MUST** be validated against the capability's JSON Schema; secret-like environment keys **MUST** be stripped.
 - **Per-Action Bound Grants (`arguments_sha256`):** Native and external agents **MUST** propose mutating tool calls outside direct LLM execution. Control planes **MUST** bind every human or autonomy-policy approval to a single-use grant hashing the exact `(capability, target_resource, arguments_sha256)` — where `arguments_sha256` is the lowercase hex SHA-256 of canonical sorted-key compact JSON (`separators=(",", ":")`) — and **MUST** reject argument tampering (`409 GRANT_ARGUMENT_MISMATCH`) or target redirection outside the incident scope.
-- Mutating proposals **MUST** enter `pending_approval` (for human Step-Up OBO) unless a database-verified, enabled, non-shadow tenant Autonomy Policy permits auto-approval for that `(service, capability, risk_score)`.
+- Mutating proposals **MUST** enter `pending_approval` (for human delegated/step-up approval) unless an active, non-shadow tenant policy permits auto-approval for that `(service, capability, risk_score)`.
 
 ### 3.5 Single-Writer Lease, Monotonic Fencing & Lease Continuity (`osap.lease.*`)
 Before any production mutation, the control plane **MUST** acquire a serialized single-writer lease on the target resource/conflict-group conforming to [`schemas/lease.schema.json`](../schemas/lease.schema.json):
@@ -81,7 +81,7 @@ Before any production mutation, the control plane **MUST** acquire a serialized 
 - Every downstream runner/executor **MUST** verify `fence_version >= highest_seen_fence_version` before mutating cloud state and **MUST** reject stale fences with `409 STALE_FENCE`.
 
 ### 3.6 Kill-Switch, Quarantine Containment & Push/Pull Continuity Capsule Handoff (`osap.capsule.handoff` / `osap.case.context`)
-- When a control plane revokes/quarantines an agent, subsequent calls **MUST** return `403 CONTAINED` within `<1s`, per-agent gateway credentials **MUST** be revoked, queued unleased jobs **MUST** be cancelled, already-leased jobs **MUST** be flagged `cancel_requested`, and restoration **SHOULD** require explicit security review (two-key restore).
+- When a control plane revokes/quarantines an agent, subsequent calls **MUST** return `403 CONTAINED` within `<1s`, per-agent credentials **MUST** be revoked, unexecuted queued mutations from that agent **MUST** be cancelled, and re-enabling the agent **SHOULD** require explicit security review.
 - A compliant Level 3 agent **MUST** halt immediately upon receiving `403 CONTAINED` and **SHOULD** emit a Continuity Capsule conforming to [`schemas/continuity-capsule.schema.json`](../schemas/continuity-capsule.schema.json) so a backup agent can resume investigation without duplicating mutations.
 - **Pull Handover Context (`osap.case.context`):** Backup or collaborating agents **MAY** pull fail-closed egress-redacted incident context, prior findings, proposals, and the active Continuity Capsule via `GET /osap/v1/{tenant_id}/cases/{case_reference}/context` or MCP `osap_get_case_context` conforming to [`schemas/case-context.schema.json`](../schemas/case-context.schema.json). Control planes **MUST** enforce caller scope against the resolved case's actual resource before returning context.
 
@@ -89,8 +89,8 @@ Before any production mutation, the control plane **MUST** acquire a serialized 
 Upon incident completion or containment, the control plane **MUST** produce a tamper-evident Trust Receipt conforming to [`schemas/trust-receipt.schema.json`](../schemas/trust-receipt.schema.json) linking:
 - Honest integrity metadata (`signed`, `integrity: "sha256_digest_only"` unless asymmetrically signed, plus `receipt_sha256`),
 - Verifiable `write_path` evidence (`all_writes_via_runner`, `runner_jobs_with_fence`, `executed_proposals`, `executed_proposals_without_runner_job`, `agents_with_direct_cloud_credentials`),
-- Identity & Step-Up OBO approver (or verified autonomy policy ID) and per-action `approval_grant_id`,
-- Every external agent consulted (`fingerprint`, `prompt_sha256`, `response_sha256`, `trustshield_redaction_count`, `injection_flagged`), plus `action_proposals` and `continuity_capsules`,
+- Identity & human approver (or active policy ID) and per-action `approval_grant_id`,
+- Every external agent consulted (`fingerprint`, `prompt_sha256`, `response_sha256`, `egress_redaction_count`, `injection_flagged`), plus `action_proposals` and `continuity_capsules`,
 - Highest `fence_version` and competing writes blocked,
 - Runner execution proof and deterministic `rollback_token`,
 - Independent post-action verification result (`passed`, `status`, `records`) — never inferred from a queued job or a runner's self-reported completion alone.
