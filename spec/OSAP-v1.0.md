@@ -17,90 +17,69 @@ OSAP does **not** replace MCP (tool transport), A2A (agent-to-agent messaging), 
 
 ---
 
-## 2. Core Security Invariants (Non-Negotiable)
+## 2. Core Protocol Principles (Agent Contract)
 
-Every Level 2+ OSAP implementation **MUST** uphold six invariants:
+Every Level 2+ OSAP-compliant agent **MUST** satisfy five wire-level requirements when interacting with an OSAP Control Plane:
 
-1. **No Shared-Key Impersonation:** An agent **MUST** authenticate with a per-agent credential (OIDC workload JWT, timed per-agent HMAC + timestamp + nonce, mTLS, or a revocable per-agent scoped Bearer token). Untimed raw-body HMAC signatures **MUST** be rejected. The control plane **MUST** reject (`403 IDENTITY_OR_SCOPE_DENIED`) any request where `authenticated_caller != agent_key` or where the target resource falls outside the agent's `allowed_resources`.
-2. **Zero Direct Cloud Write, Per-Action Bound Grants & Zero Self-Approval:** Level 2+ support agents **MUST NOT** hold standing production write credentials, **MUST NOT** transmit raw shell/CLI strings, and **MUST NOT** approve their own action proposals (`self_approval_permitted` **MUST** be `false`). Mutating actions **MUST NEVER** execute under a run-wide approval flag; every execution (human-approved or policy-approved) **MUST** consume a single-use grant cryptographically bound to the exact `(capability, target_resource, arguments_sha256)`.
-3. **100% Fail-Closed Egress Redaction:** Every outbound prompt, webhook, or pull-handover case context leaving the control plane to an external agent **MUST** pass through PII/secret redaction. If redaction fails, the call **MUST** abort.
-4. **Untrusted-By-Default Inbound Data:** Every response or finding returned by an external agent **MUST** be treated as untrusted data, scanned for prompt-injection and policy-override patterns, and delimited before entering any downstream LLM context.
-5. **No Tier-0 IAM Roles on Operational Runners:** Operational execution runners **MUST NOT** hold tenant-wide IAM/Entra write roles. Containing a legacy agent that still holds direct cloud credentials **MUST** emit a signed P1 SecOps containment event to the customer's separate IAM/SOAR workflow.
-6. **Honest Non-Repudiation & Verification:** Every governed incident **MUST** produce a tamper-evident SHA-256 Trust Receipt (explicitly declaring `signed: false, integrity: "sha256_digest_only"` unless accompanied by an asymmetric signature) linking manifest fingerprint, egress redaction count, prompt/response hashes, approver identity, `fence_version`, `write_path` runner-mediation evidence, `rollback_token`, and independent post-action verification outcome. A runner's own completion report or queued job status **MUST NOT** be reported as verified recovery.
+1. **Per-Agent Cryptographic Identity:** An agent **MUST** authenticate with a dedicated per-agent credential (OIDC workload JWT, timed per-agent HMAC + timestamp + nonce, mTLS, or a revocable per-agent scoped Bearer token). Shared workspace API keys and untimed raw-body HMAC signatures **MUST NOT** be used. Requests where `authenticated_caller != agent_key` or targeting resources outside `allowed_resources` fail closed with `403 IDENTITY_OR_SCOPE_DENIED`.
+2. **Zero Direct Cloud Write & Propose-Only Actuation:** Level 2+ support agents **MUST NOT** hold standing production write credentials, **MUST NOT** transmit raw shell/CLI strings, and **MUST NOT** self-approve proposals (`self_approval_permitted` is always `false`). All requested mutations flow through `osap.action.propose` as typed capability identifiers validated by the control plane.
+3. **Fail-Closed Data Handling:** Outbound context provided to an external agent is subject to the control plane's egress redaction and data-residency policies; agents **MUST** respect `403 EGRESS_POLICY_BLOCKED` and **MUST NOT** rely on unredacted secrets.
+4. **Untrusted-By-Default Inbound Data:** Findings and text returned by an external agent are treated by the control plane as untrusted data (`trust: "untrusted_external_agent_output"`) and scanned for prompt-injection / policy-override patterns (`403 PROMPT_INJECTION_BLOCKED`).
+5. **Kill-Switch Compliance & Verifiable Auditability:** Upon receiving `403 CONTAINED`, an agent **MUST** halt immediately and cease further proposals. Completed incidents expose a tamper-evident SHA-256 audit receipt (`osap.receipt.v1`).
 
-### 2.1 Enterprise Governance Topologies & Protocol Baseline
-
-OSAP separates **observation** from **actuation** ("Read anywhere, Write ONLY through the Control Plane") and supports three deployment topologies:
-
-| Mode | Topology | How It Works |
-|---|---|---|
-| **Mode A** | **Orchestrated** | The control plane dynamically invokes approved read-only specialists via Streamable HTTP MCP, A2A v1, Signed Webhook/REST, or certified cloud adapters under fail-closed egress redaction, drift pinning, and prompt-injection quarantine. |
-| **Mode B** | **Federated Propose-Only** | Engineers or upstream triggers (PagerDuty, Slack, Teams, IDE) invoke third-party agents directly for read-only triage; the agent discovers capabilities (`osap_list_capabilities`), pulls redacted context (`osap_get_case_context`), shares findings (`osap_submit_finding`), and proposes changes via `osap_propose_action`. |
-| **Mode C** | **Shadow Observe & Contain** | Read-only customer-hosted watchers scan cloud inventory and activity logs for unregistered direct-write agents and emit signed SecOps containment alerts for onboarding or revocation. |
-
-**Protocol Baseline:** Any agent speaking **Streamable HTTP MCP** (JSON-RPC 2.0 with `Mcp-Session-Id`, HTTP `202` notifications, and `405` on unsupported GET SSE), **A2A v1.0**, or **Signed HTTPS Webhook/REST** (`webhook_rest`) is supported out of the box without vendor-specific control-plane code. Provider-specific adapters plug in incrementally on top of this baseline.
+> **Control-Plane Implementation Freedom:** How an OSAP Control Plane implements internal approval workflows, execution runners, credential brokering, rollback storage, and recovery verification is intentionally **out of scope** of this wire specification. OSAP standardizes only the **agent ↔ control-plane boundary**.
 
 ---
 
 ## 3. Protocol Primitives
 
-### 3.1 Signed Governance Manifest (`GET /.well-known/support-agent.json`)
+### 3.1 Governance Manifest (`GET /.well-known/support-agent.json`)
 Every OSAP-compliant agent **MUST** expose (directly or via sidecar) a JSON manifest conforming to [`schemas/support-agent-manifest.schema.json`](../schemas/support-agent-manifest.schema.json).
 
 - `manifest_fingerprint` **MUST** be the lowercase hex SHA-256 digest of the canonical JSON tuple `(provider, endpoint, agent_name, agent_version, auth_mode, sorted(capabilities))`.
-- A control plane **MUST** pin `approved_fingerprint` upon Tenant Admin approval. If the observed fingerprint changes upstream, the control plane **MUST** freeze invocation (`EXTERNAL_AGENT_DRIFT_FROZEN`) until re-approved.
+- If the observed fingerprint changes upstream after administrative approval, the control plane freezes invocation (`403 EXTERNAL_AGENT_DRIFT_FROZEN`) until re-approved.
 
 ### 3.2 Per-Agent Identity, Timed HMAC & Resource Scope
-- Requests over HTTPS **MUST** reject plain HTTP, raw IP literals, loopback, RFC 1918, and cloud metadata hosts (`169.254.169.254`, `metadata.google.internal`), and **MUST** disable automatic HTTP redirects.
-- Per-agent HMAC authentication **MUST** use neutral **`X-OSAP-Agent`**, **`X-OSAP-Timestamp`**, **`X-OSAP-Nonce`**, and **`X-OSAP-Signature`** (`sha256=<hex>`) headers signing `<timestamp>.<raw_body>`. Control planes **MUST** reject missing/expired timestamps (recommended skew window ≤ 300s), replayed nonces, and untimed raw-body signatures (`401 TIMED_HMAC_REQUIRED`).
-- For MCP/REST clients that support Bearer authentication without custom HMAC headers, control planes **MAY** issue revocable, tenant- and agent-bound Bearer tokens (`auth_mode: "per_agent_token"`). Shared workspace API keys remain forbidden at Level 2+.
-- Each registered agent **MUST** be bound to an explicit `allowed_resources` allow-list (exact resource name or prefix glob such as `orders-*`). Requests targeting resources outside scope **MUST** fail with `403 IDENTITY_OR_SCOPE_DENIED`.
-- Control planes **SHOULD** enforce strict request body size limits (returning `413 PAYLOAD_TOO_LARGE` on oversized payloads).
-- Tenants **MAY** enforce `data_residency` (`global`, `eu`, `us`); endpoints violating residency **MUST** be rejected (`EGRESS_POLICY_BLOCKED`).
+- Agent endpoints **MUST** use HTTPS, **MUST NOT** use raw IP literals, loopback, private RFC 1918 ranges, or cloud metadata hosts (`169.254.169.254`, `metadata.google.internal`), and **MUST** disable automatic HTTP redirects.
+- Per-agent HMAC authentication **MUST** use neutral **`X-OSAP-Agent`**, **`X-OSAP-Timestamp`**, **`X-OSAP-Nonce`**, and **`X-OSAP-Signature`** (`sha256=<hex>`) headers signing `<timestamp>.<raw_body>`. Missing/expired timestamps, replayed nonces, and untimed raw-body signatures are rejected (`401 TIMED_HMAC_REQUIRED` / `401 AUTH_REQUIRED`).
+- MCP/REST clients that support Bearer authentication without custom HMAC headers **MAY** authenticate with a revocable, per-agent scoped Bearer token (`auth_mode: "per_agent_token"`).
+- Each agent **MUST** declare an explicit `allowed_resources` scope (exact resource name or prefix glob such as `orders-*`). Requests outside scope fail with `403 IDENTITY_OR_SCOPE_DENIED`.
+- Agents **SHOULD** keep payloads compact; oversized requests may be rejected with `413 PAYLOAD_TOO_LARGE`.
 
 ### 3.3 Typed Untrusted Findings (`osap.finding.submit`) & Capability Discovery (`osap.capabilities.list`)
 Agents sharing diagnostic findings **MUST** conform to [`schemas/finding.schema.json`](../schemas/finding.schema.json).
-- Agents **MAY** supply `case_reference` (to attach to an existing incident) or `target_resource` (to auto-correlate or create a governed case).
-- Before proposing an action, agents **SHOULD** call `osap_list_capabilities` to discover the exact allow-listed capability identifiers and JSON argument schemas approved for the workspace.
-- Control planes **MUST** cross-verify external findings against live telemetry before taking action and **MUST NEVER** mutate production solely from an unverified external finding.
+- Agents **MAY** supply `case_reference` or `target_resource` alongside `summary` and supporting observations.
+- Before proposing an action, MCP agents **SHOULD** call `osap_list_capabilities` to discover the allow-listed typed capability identifiers and JSON argument schemas approved for the workspace.
+- Findings are advisory and never trigger production mutations on their own.
 
-### 3.4 Propose-Only Bounded Actuation (`osap.action.propose`) & Per-Action Bound Grants
+### 3.4 Propose-Only Bounded Actuation (`osap.action.propose`)
 Agents proposing production changes **MUST** submit a typed proposal conforming to [`schemas/action-proposal.schema.json`](../schemas/action-proposal.schema.json) via MCP (`osap_propose_action`), A2A (`metadata.osapActionProposal`), or REST (`POST /osap/v1/{tenant_id}/actions/propose`).
-- `capability` **MUST** match an allow-listed capability identifier (e.g. `apps.restart_revision`, `aks.scale_deployment`).
-- Any shell metacharacters (`;`, `|`, `&`, `` ` ``, `$(`) or raw CLI prefixes (`az `, `kubectl `, `aws `, `gcloud `, `bash `, `rm `) **MUST** be rejected with `403 RAW_SHELL_FORBIDDEN`.
-- Arguments **MUST** be validated against the capability's JSON Schema; secret-like environment keys **MUST** be stripped.
-- **Per-Action Bound Grants (`arguments_sha256`):** Native and external agents **MUST** propose mutating tool calls outside direct LLM execution. Control planes **MUST** bind every human or autonomy-policy approval to a single-use grant hashing the exact `(capability, target_resource, arguments_sha256)` — where `arguments_sha256` is the lowercase hex SHA-256 of canonical sorted-key compact JSON (`separators=(",", ":")`) — and **MUST** reject argument tampering (`409 GRANT_ARGUMENT_MISMATCH`) or target redirection outside the incident scope.
-- Mutating proposals **MUST** enter `pending_approval` (for human delegated/step-up approval) unless an active, non-shadow tenant policy permits auto-approval for that `(service, capability, risk_score)`.
+- `capability` **MUST** match an allow-listed dot-namespaced capability identifier (e.g. `apps.restart_revision`, `aks.scale_deployment`).
+- Any shell metacharacters (`;`, `|`, `&`, `` ` ``, `$(`) or raw CLI prefixes (`az `, `kubectl `, `aws `, `gcloud `, `bash `, `rm `) are rejected with `403 RAW_SHELL_FORBIDDEN`.
+- Arguments **MUST** conform to the capability's JSON Schema; secret-like keys are stripped.
+- Accepted mutating proposals return `self_approval_permitted: false` and enter `pending_approval` (or `policy_approved` where permitted by tenant policy). Execution, approval mechanics, and verification are enforced by the control plane.
 
-### 3.5 Single-Writer Lease, Monotonic Fencing & Lease Continuity (`osap.lease.*`)
-Before any production mutation, the control plane **MUST** acquire a serialized single-writer lease on the target resource/conflict-group conforming to [`schemas/lease.schema.json`](../schemas/lease.schema.json):
-- Each lease grant **MUST** increment a strictly monotonic integer `fence_version`.
-- If another active holder owns the conflict group, competing requests **MUST** receive `409 LOCK_CONFLICT`.
-- Lease release (`POST /osap/v1/{tenant_id}/leases/{lock_id}/release`) **MUST** verify that the authenticated caller owns the active lock (`403 IDENTITY_OR_SCOPE_DENIED` on cross-agent release attempts).
-- **Proposal Lease Continuity & TTL:** When approving an external proposal, the control plane **MUST** verify that the proposing agent's lease is still active, non-expired, and matches the proposal's `fence_version` (`409 LEASE_EXPIRED_OR_MISMATCH` otherwise).
-- Every downstream runner/executor **MUST** verify `fence_version >= highest_seen_fence_version` before mutating cloud state and **MUST** reject stale fences with `409 STALE_FENCE`.
+### 3.5 Single-Writer Lease & Monotonic Fencing (`osap.lease.*`)
+Before proposing production mutations on a shared resource, an agent **SHOULD** acquire a single-writer lease conforming to [`schemas/lease.schema.json`](../schemas/lease.schema.json):
+- Each granted lease carries a monotonically increasing integer `fence_version`.
+- If another agent currently holds the conflict group, competing requests receive `409 LOCK_CONFLICT`.
+- Lease release (`POST /osap/v1/{tenant_id}/leases/{lock_id}/release`) is restricted to the active lease holder (`403 IDENTITY_OR_SCOPE_DENIED` otherwise).
+- Any operation referencing a superseded fence is rejected with `409 STALE_FENCE`; agents **MUST** discard stale plans immediately.
 
-### 3.6 Kill-Switch, Quarantine Containment & Push/Pull Continuity Capsule Handoff (`osap.capsule.handoff` / `osap.case.context`)
-- When a control plane revokes/quarantines an agent, subsequent calls **MUST** return `403 CONTAINED` within `<1s`, per-agent credentials **MUST** be revoked, unexecuted queued mutations from that agent **MUST** be cancelled, and re-enabling the agent **SHOULD** require explicit security review.
-- A compliant Level 3 agent **MUST** halt immediately upon receiving `403 CONTAINED` and **SHOULD** emit a Continuity Capsule conforming to [`schemas/continuity-capsule.schema.json`](../schemas/continuity-capsule.schema.json) so a backup agent can resume investigation without duplicating mutations.
-- **Pull Handover Context (`osap.case.context`):** Backup or collaborating agents **MAY** pull fail-closed egress-redacted incident context, prior findings, proposals, and the active Continuity Capsule via `GET /osap/v1/{tenant_id}/cases/{case_reference}/context` or MCP `osap_get_case_context` conforming to [`schemas/case-context.schema.json`](../schemas/case-context.schema.json). Control planes **MUST** enforce caller scope against the resolved case's actual resource before returning context.
+### 3.6 Kill-Switch & Continuity Capsule Handoff (`osap.capsule.handoff`)
+- When a control plane revokes or quarantines an agent, subsequent calls return `403 CONTAINED`.
+- A compliant Level 2+ agent **MUST** halt immediately upon receiving `403 CONTAINED` and **MUST NOT** retry mutations.
+- A Level 3 agent **SHOULD** yield a Continuity Capsule conforming to [`schemas/continuity-capsule.schema.json`](../schemas/continuity-capsule.schema.json) containing checked evidence, active hypothesis, and `must_verify_before_write: true` so another agent can continue without duplicating work.
 
-### 3.7 Honest CISO Trust Receipt (`osap.receipt.v1`)
-Upon incident completion or containment, the control plane **MUST** produce a tamper-evident Trust Receipt conforming to [`schemas/trust-receipt.schema.json`](../schemas/trust-receipt.schema.json) linking:
-- Honest integrity metadata (`signed`, `integrity: "sha256_digest_only"` unless asymmetrically signed, plus `receipt_sha256`),
-- Verifiable `write_path` evidence (`all_writes_via_runner`, `runner_jobs_with_fence`, `executed_proposals`, `executed_proposals_without_runner_job`, `agents_with_direct_cloud_credentials`),
-- Identity & human approver (or active policy ID) and per-action `approval_grant_id`,
-- Every external agent consulted (`fingerprint`, `prompt_sha256`, `response_sha256`, `egress_redaction_count`, `injection_flagged`), plus `action_proposals` and `continuity_capsules`,
-- Highest `fence_version` and competing writes blocked,
-- Runner execution proof and deterministic `rollback_token`,
-- Independent post-action verification result (`passed`, `status`, `records`) — never inferred from a queued job or a runner's self-reported completion alone.
+### 3.7 Audit Trust Receipt (`osap.receipt.v1`)
+Authorized callers **MAY** retrieve a tamper-evident SHA-256 incident audit receipt (`GET /osap/v1/{tenant_id}/receipts/{case_reference}`) conforming to [`schemas/trust-receipt.schema.json`](../schemas/trust-receipt.schema.json). Receipts explicitly declare their integrity mode (`signed: false, integrity: "sha256_digest_only"` unless accompanied by an asymmetric signature) and expose `receipt_sha256` for client-side tamper verification.
 
 ---
 
 ## 4. Conformance Levels
 
-| Level | Normative Requirements |
+| Level | Normative Agent Requirements |
 |---|---|
-| **OSAP Level 1 (Consult-Safe)** | Sections 3.1 (Manifest & Drift Pin), 3.2 (Per-Agent Identity & Egress Policy), 3.3 (Typed Untrusted Findings), Invariants 1, 3, 4. |
-| **OSAP Level 2 (Production Propose-Only)** | All of Level 1 + Sections 3.4 (Propose-Only Actuation), 3.5 (Single-Writer Fencing), 3.6 (`403 CONTAINED` Kill-Switch), Invariants 2, 5. |
-| **OSAP Level 3 (Mission-Critical Resilient)** | All of Level 2 + Section 3.6 (Continuity Capsule Handoff), Section 3.7 (Signed Trust Receipt), deterministic `rollback_token`, and independent post-action verification. |
+| **OSAP Level 1 (Consult-Safe)** | Sections 3.1 (Manifest & Drift Pin), 3.2 (Per-Agent Identity & HTTPS/SSRF rules), 3.3 (Typed Untrusted Findings). |
+| **OSAP Level 2 (Production Propose-Only)** | All of Level 1 + Sections 3.4 (Zero Direct Write & Typed `osap.action.propose`), 3.5 (Single-Writer Lease & `409` Handling), 3.6 (`403 CONTAINED` Kill-Switch Halt). |
+| **OSAP Level 3 (Resilient Continuity)** | All of Level 2 + Section 3.6 (Continuity Capsule Handoff) and Section 3.7 (`osap.receipt.v1` Audit Receipt support). |

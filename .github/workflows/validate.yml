@@ -19,7 +19,7 @@ jobs:
           import json, pathlib
 
           schemas = sorted(pathlib.Path("schemas").glob("*.schema.json"))
-          assert len(schemas) >= 7, f"Expected >= 7 schemas, got {len(schemas)}"
+          assert len(schemas) >= 6, f"Expected >= 6 schemas, got {len(schemas)}"
           for f in schemas:
               doc = json.loads(f.read_text("utf-8"))
               assert doc.get("$schema") and doc.get("$id"), f"Missing $schema/$id in {f}"
@@ -28,7 +28,6 @@ jobs:
           names = {t["name"] for t in mcp.get("tools", [])}
           for req in (
               "osap_list_capabilities",
-              "osap_get_case_context",
               "osap_submit_finding",
               "osap_propose_action",
               "osap_acquire_lease",
@@ -39,7 +38,6 @@ jobs:
           oas = pathlib.Path("spec/openapi-v1.0.yaml").read_text("utf-8")
           for p in (
               "/.well-known/support-agent.json:",
-              "/osap/v1/{tenant_id}/cases/{case_reference}/context:",
               "/osap/v1/{tenant_id}/actions/propose:",
               "/osap/v1/{tenant_id}/receipts/{case_reference}:",
           ):

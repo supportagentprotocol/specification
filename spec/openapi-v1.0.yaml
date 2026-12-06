@@ -69,7 +69,7 @@ paths:
               $ref: "../schemas/action-proposal.schema.json"
       responses:
         "200":
-          description: Proposal accepted and queued for human Step-Up OBO or bounded Autonomy Policy approval
+          description: Proposal accepted and queued for control-plane approval (self_approval_permitted is always false)
           content:
             application/json:
               schema:
@@ -143,36 +143,6 @@ paths:
           description: AUTH_REQUIRED
         "403":
           description: IDENTITY_OR_SCOPE_DENIED (caller does not own the active lease)
-  /osap/v1/{tenant_id}/cases/{case_reference}/context:
-    get:
-      operationId: getCaseContext
-      summary: Pull fail-closed egress-redacted handover context and active Continuity Capsule (osap.case.context)
-      parameters:
-        - name: tenant_id
-          in: path
-          required: true
-          schema: { type: string }
-        - name: case_reference
-          in: path
-          required: true
-          schema: { type: string }
-        - name: target_resource
-          in: query
-          required: false
-          schema: { type: string }
-      responses:
-        "200":
-          description: Egress-redacted incident context, prior findings, proposals, and active Continuity Capsule
-          content:
-            application/json:
-              schema:
-                $ref: "../schemas/case-context.schema.json"
-        "401":
-          description: AUTH_REQUIRED
-        "403":
-          description: IDENTITY_OR_SCOPE_DENIED or EXTERNAL_AGENT_BLOCKED
-        "404":
-          description: No active case or Continuity Capsule found
   /osap/v1/{tenant_id}/capsules/handoff:
     post:
       operationId: handoffContinuityCapsule

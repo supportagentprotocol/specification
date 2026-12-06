@@ -59,8 +59,7 @@
       "properties": {
         "approver": { "type": "string" },
         "write_auth_mode": { "type": "string" },
-        "approval_grant_id": { "type": ["string", "null"] },
-        "arguments_sha256": { "type": ["string", "null"], "pattern": "^[a-f0-9]{64}$" }
+        "approval_grant_id": { "type": ["string", "null"] }
       }
     },
     "external_agent_governance": {

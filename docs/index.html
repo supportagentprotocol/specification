@@ -38,22 +38,22 @@
       <a class="btn btn-primary" href="https://github.com/supportagentprotocol/specification/blob/main/spec/OSAP-v1.0.md">Read OSAP v1.0 Spec</a>
       <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/conformance">Run osap-verify CLI</a>
       <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/python-sdk">Python SDK &amp; Sidecar</a>
-      <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/cloud-policies">Azure / AWS / GCP Guardrails</a>
+      <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/examples">Agent Examples</a>
     </div>
 
     <h2>Three Certifiable Conformance Levels</h2>
     <div class="grid">
       <div class="card">
         <h3>Level 1 · Consult-Safe</h3>
-        <p>Signed <code>/.well-known/support-agent.json</code>, per-agent OIDC/HMAC auth, fail-closed PII egress redaction, typed findings, and SHA-256 drift pinning.</p>
+        <p>Signed <code>/.well-known/support-agent.json</code>, per-agent OIDC/HMAC auth, typed untrusted findings, and SHA-256 manifest drift pinning.</p>
       </div>
       <div class="card">
         <h3>Level 2 · Production Propose-Only</h3>
-        <p>Level 1 + <strong>Zero Direct Cloud Write</strong>, typed <code>osap.action.propose</code> with per-action <code>arguments_sha256</code> bound grants (no raw shell, no self-approval), monotonic <code>fence_version</code> locking, and <code>&lt;1s</code> kill-switch halt.</p>
+        <p>Level 1 + <strong>Zero Direct Cloud Write</strong>, typed <code>osap.action.propose</code> (no raw shell, no self-approval), monotonic <code>fence_version</code> leases, and <code>&lt;1s</code> kill-switch halt.</p>
       </div>
       <div class="card">
-        <h3>Level 3 · Mission-Critical Resilient</h3>
-        <p>Level 2 + push/pull <strong>Continuity Capsule</strong> BCDR handoff (<code>osap_get_case_context</code>), deterministic <code>rollback_token</code>, independent verification, and tamper-evident SHA-256 CISO Trust Receipt.</p>
+        <h3>Level 3 · Resilient Continuity</h3>
+        <p>Level 2 + mid-incident <strong>Continuity Capsule</strong> handoff and tamper-evident SHA-256 <code>osap.receipt.v1</code> audit receipt verification.</p>
       </div>
     </div>
 
