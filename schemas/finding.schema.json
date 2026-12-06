@@ -2,15 +2,22 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://supportagentprotocol.io/schemas/v1.0/finding.schema.json",
   "title": "OSAP v1.0 Typed Untrusted Diagnostic Finding",
+  "description": "Share structured observations and root cause. Supply case_reference if known, or target_resource to auto-correlate or create a governed case.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["case_reference", "agent_key", "summary", "confidence", "observations"],
+  "required": ["summary"],
+  "anyOf": [
+    { "required": ["case_reference"] },
+    { "required": ["target_resource"] }
+  ],
   "properties": {
-    "case_reference": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "case_reference": { "type": "string", "maxLength": 128 },
+    "target_resource": { "type": "string", "maxLength": 256 },
     "agent_key": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "agent_name": { "type": "string", "maxLength": 128 },
     "vendor": { "type": "string", "maxLength": 128 },
     "summary": { "type": "string", "minLength": 1, "maxLength": 4000 },
-    "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "confidence": { "type": ["number", "null"], "minimum": 0.0, "maximum": 1.0 },
     "root_cause": {
       "type": "object",
       "additionalProperties": false,
@@ -24,6 +31,10 @@
       "type": "array",
       "items": { "type": "string", "maxLength": 1000 }
     },
+    "evidence": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
     "evidence_refs": {
       "type": "array",
       "items": { "type": "string", "maxLength": 256 }
@@ -32,6 +43,7 @@
       "type": "array",
       "items": { "type": "string", "maxLength": 256 }
     },
+    "suggested_action": { "type": "string", "maxLength": 512 },
     "trust": { "type": "string", "const": "untrusted_external_agent_output" }
   }
 }

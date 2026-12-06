@@ -34,6 +34,7 @@
         "gcp_vertex_adk",
         "a2a_v1",
         "mcp_remote",
+        "webhook_rest",
         "custom_sidecar"
       ]
     },
@@ -48,6 +49,7 @@
         "gcp_wif_rfc8693",
         "oidc_bearer",
         "per_agent_hmac",
+        "per_agent_token",
         "mtls"
       ]
     },

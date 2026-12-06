@@ -49,11 +49,11 @@
       </div>
       <div class="card">
         <h3>Level 2 · Production Propose-Only</h3>
-        <p>Level 1 + <strong>Zero Direct Cloud Write</strong>, typed <code>osap.action.propose</code> (no raw shell, no self-approval), monotonic <code>fence_version</code> locking, and <code>&lt;1s</code> kill-switch halt.</p>
+        <p>Level 1 + <strong>Zero Direct Cloud Write</strong>, typed <code>osap.action.propose</code> with per-action <code>arguments_sha256</code> bound grants (no raw shell, no self-approval), monotonic <code>fence_version</code> locking, and <code>&lt;1s</code> kill-switch halt.</p>
       </div>
       <div class="card">
         <h3>Level 3 · Mission-Critical Resilient</h3>
-        <p>Level 2 + mid-incident <strong>Continuity Capsule</strong> BCDR handoff, deterministic <code>rollback_token</code>, independent verification, and signed CISO Trust Receipt.</p>
+        <p>Level 2 + push/pull <strong>Continuity Capsule</strong> BCDR handoff (<code>osap_get_case_context</code>), deterministic <code>rollback_token</code>, independent verification, and tamper-evident SHA-256 CISO Trust Receipt.</p>
       </div>
     </div>
 

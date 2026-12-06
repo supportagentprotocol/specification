@@ -16,6 +16,7 @@ servers:
 security:
   - OidcWorkloadBearer: []
   - PerAgentHmac: []
+  - PerAgentBearerToken: []
 paths:
   /.well-known/support-agent.json:
     get:
@@ -138,6 +139,40 @@ paths:
       responses:
         "200":
           description: Lease released
+        "401":
+          description: AUTH_REQUIRED
+        "403":
+          description: IDENTITY_OR_SCOPE_DENIED (caller does not own the active lease)
+  /osap/v1/{tenant_id}/cases/{case_reference}/context:
+    get:
+      operationId: getCaseContext
+      summary: Pull fail-closed egress-redacted handover context and active Continuity Capsule (osap.case.context)
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: case_reference
+          in: path
+          required: true
+          schema: { type: string }
+        - name: target_resource
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        "200":
+          description: Egress-redacted incident context, prior findings, proposals, and active Continuity Capsule
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/case-context.schema.json"
+        "401":
+          description: AUTH_REQUIRED
+        "403":
+          description: IDENTITY_OR_SCOPE_DENIED or EXTERNAL_AGENT_BLOCKED
+        "404":
+          description: No active case or Continuity Capsule found
   /osap/v1/{tenant_id}/capsules/handoff:
     post:
       operationId: handoffContinuityCapsule
@@ -159,7 +194,7 @@ paths:
   /osap/v1/{tenant_id}/receipts/{case_reference}:
     get:
       operationId: getTrustReceipt
-      summary: Retrieve signed SHA-256 CISO Trust Receipt for a governed incident
+      summary: Retrieve tamper-evident SHA-256 CISO Trust Receipt for a governed incident
       parameters:
         - name: tenant_id
           in: path
@@ -171,11 +206,15 @@ paths:
           schema: { type: string }
       responses:
         "200":
-          description: Signed OSAP v1.0 Trust Receipt
+          description: OSAP v1.0 Trust Receipt (osap.receipt.v1)
           content:
             application/json:
               schema:
                 $ref: "../schemas/trust-receipt.schema.json"
+        "401":
+          description: AUTH_REQUIRED
+        "403":
+          description: IDENTITY_OR_SCOPE_DENIED or EXTERNAL_AGENT_BLOCKED
 components:
   securitySchemes:
     OidcWorkloadBearer:
@@ -187,4 +226,8 @@ components:
       type: apiKey
       in: header
       name: X-OSAP-Signature
-      description: Per-agent HMAC-SHA256 signature (`sha256=<hex>`) paired with `X-OSAP-Agent`, `X-OSAP-Timestamp`, and `X-OSAP-Nonce`.
+      description: Timed per-agent HMAC-SHA256 signature (`sha256=<hex>` over `<timestamp>.<body>`) paired with `X-OSAP-Agent`, `X-OSAP-Timestamp`, and `X-OSAP-Nonce`. Untimed signatures are rejected.
+    PerAgentBearerToken:
+      type: http
+      scheme: bearer
+      description: Revocable per-agent inbound Bearer token bound to a single registered external agent and resource scope (for MCP/REST clients without custom HMAC headers).

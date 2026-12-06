@@ -1,19 +1,46 @@
 {
   "osap_version": "1.0",
   "protocol": "mcp-jsonrpc-2.0",
-  "description": "Canonical MCP tools/list definitions for OSAP v1.0 governance and propose-only actuation.",
+  "transport": "streamable-http",
+  "description": "Canonical MCP tools/list definitions for OSAP v1.0 governance, capability discovery, pull handover context, and propose-only bounded actuation.",
   "tools": [
+    {
+      "name": "osap_list_capabilities",
+      "title": "List Approved Runner Capabilities",
+      "description": "Discover the exact typed Runner capability identifiers and JSON argument schemas approved for this workspace before calling osap_propose_action.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target_resource": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "osap_get_case_context",
+      "title": "Pull Handover Context & Continuity Capsule",
+      "description": "OSAP v1.0 osap.case.context — pull fail-closed egress-redacted investigation context, prior findings, timeline messages, proposals, and active Continuity Capsule for an incident so backup or collaborating agents do not repeat triage.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "case_reference": { "type": "string" },
+          "target_resource": { "type": "string" }
+        }
+      }
+    },
     {
       "name": "osap_submit_finding",
       "aliases": ["casezero_submit_finding"],
       "title": "Submit Typed Untrusted Finding",
-      "description": "Share structured observations, root cause, confidence, and evidence citations for an existing incident. Treated as untrusted data; scanned for prompt injection; never triggers mutations alone.",
+      "description": "Share structured observations, root cause, confidence, and evidence citations. Pass case_reference if known, or target_resource to auto-correlate or create a governed case. Treated as untrusted data; scanned for prompt injection; never triggers mutations alone.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["case_reference", "summary"],
+        "required": ["summary"],
         "properties": {
           "case_reference": { "type": "string" },
+          "target_resource": { "type": "string" },
           "agent_name": { "type": "string" },
           "vendor": { "type": "string" },
           "summary": { "type": "string" },
@@ -27,11 +54,11 @@
       "name": "osap_propose_action",
       "aliases": ["casezero_propose_action"],
       "title": "Propose Bounded Production Action (Zero Direct Cloud Write)",
-      "description": "Propose ONE typed runner capability for single-writer ContinuityGrid fencing, human Step-Up OBO approval, and deterministic runner execution. Raw shell/CLI commands and self-approval are strictly forbidden.",
+      "description": "Propose ONE typed runner capability (call osap_list_capabilities first to check valid names) for single-writer ContinuityGrid fencing, per-action argument-hashed approval (arguments_sha256), and deterministic runner execution. Raw shell/CLI commands and self-approval are strictly forbidden.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["capability", "target_resource", "rationale", "rollback_plan"],
+        "required": ["capability", "target_resource"],
         "properties": {
           "agent_key": { "type": "string" },
           "capability": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$" },
@@ -47,11 +74,11 @@
     {
       "name": "osap_acquire_lease",
       "title": "Acquire Single-Writer Blast-Radius Lease",
-      "description": "Request a serialized single-writer lease and monotonic fence_version on a target resource before proposing mutations.",
+      "description": "Request a serialized single-writer lease and monotonic fence_version on a target resource before proposing mutations. Defaults agent_key to the authenticated caller identity.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["agent_key", "resource_key", "proposed_action"],
+        "required": ["resource_key", "proposed_action"],
         "properties": {
           "agent_key": { "type": "string" },
           "resource_key": { "type": "string" },
@@ -68,7 +95,7 @@
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["case_reference", "from_agent_key", "resource_key", "checked_evidence", "current_hypothesis"],
+        "required": ["case_reference", "resource_key", "current_hypothesis"],
         "properties": {
           "case_reference": { "type": "string" },
           "from_agent_key": { "type": "string" },
