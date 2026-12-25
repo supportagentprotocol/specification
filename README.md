@@ -1,13 +1,22 @@
-# Support Agent Protocol — Specification (`OSAP v1.0`)
+# Support Agent Protocol — Specification (`OSAP v1.1`)
 
 > **MCP gives agents hands. A2A gives agents a voice. OSAP gives enterprises the brakes, fencing, and black-box audit trail for Support & SRE agents acting on production.**
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Spec-v1.0-emerald.svg)](spec/OSAP-v1.0.md)
+[![Version](https://img.shields.io/badge/Spec-v1.1-emerald.svg)](spec/OSAP-v1.1.md)
 
-This repository holds the normative **Open Support Agent Protocol (OSAP) v1.0** specification, canonical Draft 2020-12 JSON Schemas, and static documentation site (`docs/`).
+This repository holds the normative **Open Support Agent Protocol (OSAP)** specification, canonical Draft 2020-12 JSON Schemas, and static documentation site (`docs/`).
+
+## New in v1.1
+
+An agent can now make **one approved change itself**, without standing write access. It asks for a permit, a person approves, its access opens for a few minutes and closes again, and the control plane compares the cloud's own log with what was approved. v1.1 also says how agents get exact service names, how requests stay with their case, and how delegated requests work.
+
+v1.0 agents stay compliant. Nothing was removed or renamed.
 
 ## Contents
+
+* [`spec/OSAP-v1.1.md`](spec/OSAP-v1.1.md) — What v1.1 adds to v1.0, with its error codes.
+* [`spec/openapi-v1.1.yaml`](spec/openapi-v1.1.yaml) and [`spec/mcp-tools-v1.1.json`](spec/mcp-tools-v1.1.json) — The complete API and tool definitions with the additions (`osap_permit_status`, `osap_report_done`).
 
 * [`spec/OSAP-v1.0.md`](spec/OSAP-v1.0.md) — Normative RFC 2119 **agent-side wire specification** covering manifests, per-agent auth, typed findings, propose-only actions, leases, kill-switch compliance, Continuity Capsules, and audit receipts.
 * [`spec/openapi-v1.0.yaml`](spec/openapi-v1.0.yaml) — Machine-readable **OpenAPI 3.1** specification for generating OSAP agent clients in any language.
@@ -17,6 +26,7 @@ This repository holds the normative **Open Support Agent Protocol (OSAP) v1.0** 
   * `support-agent-manifest.schema.json` (`GET /.well-known/support-agent.json`)
   * `finding.schema.json` (`osap.finding.submit`)
   * `action-proposal.schema.json` (`osap.action.propose`)
+  * `permit-status.schema.json` (`osap_permit_status`, v1.1)
   * `lease.schema.json` (`osap.lease.*` + monotonic `fence_version`)
   * `continuity-capsule.schema.json` (`osap.capsule.handoff`)
   * `trust-receipt.schema.json` (`osap.receipt.v1` tamper-evident audit receipt)

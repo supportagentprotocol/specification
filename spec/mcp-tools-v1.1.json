@@ -1,0 +1,224 @@
+{
+  "osap_version": "1.1",
+  "protocol": "mcp-jsonrpc-2.0",
+  "transport": "streamable-http",
+  "description": "Canonical agent-side MCP tools/list definitions for OSAP v1.1: everything in v1.0 plus two optional tools for permits, with which an agent makes one approved change itself.",
+  "tools": [
+    {
+      "name": "osap_list_capabilities",
+      "title": "List Approved Capabilities",
+      "description": "Discover the exact allow-listed typed capability identifiers and JSON argument schemas permitted for this workspace before calling osap_propose_action. Give target_resource, also as a short name: the answer has the exact name that osap_propose_action needs. done_by says who makes the change: the runner, or this agent itself with a permit.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "target_resource": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "osap_submit_finding",
+      "title": "Submit Typed Untrusted Finding",
+      "description": "Share structured observations, root cause, confidence, and evidence citations. Pass case_reference or target_resource. Treated as untrusted data; never triggers mutations alone.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "summary"
+        ],
+        "properties": {
+          "case_reference": {
+            "type": "string"
+          },
+          "target_resource": {
+            "type": "string"
+          },
+          "agent_name": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "suggested_action": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "osap_propose_action",
+      "title": "Propose Bounded Production Action (Zero Direct Cloud Write)",
+      "description": "Propose ONE typed capability (call osap_list_capabilities first to check valid names) for control-plane fencing and approval. Raw shell/CLI commands and self-approval are strictly forbidden. For a permit, the answer has a permit_id and done_by: agent. The agent has no access yet.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "capability",
+          "target_resource"
+        ],
+        "properties": {
+          "agent_key": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+          },
+          "target_resource": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "rollback_plan": {
+            "type": "string"
+          },
+          "case_reference": {
+            "type": "string"
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "delegation_token": {
+            "type": "string",
+            "description": "One-time token from the requester, only where the control plane requires a delegation."
+          }
+        }
+      }
+    },
+    {
+      "name": "osap_permit_status",
+      "title": "May I Make My Change Now?",
+      "description": "For a change that the agent makes itself (done_by: agent). Says if a person approved it, if the access is open, until when, and what to do next. Never change anything before may_change_now is true.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "permit_id"
+        ],
+        "properties": {
+          "permit_id": {
+            "type": "string",
+            "description": "The permit_id that osap_propose_action gave you."
+          },
+          "wait_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "Wait this long for an answer before it returns."
+          }
+        }
+      }
+    },
+    {
+      "name": "osap_report_done",
+      "title": "I Finished My Change",
+      "description": "Ends the agent's own permit. The access closes at once, and the control plane compares the cloud's log with what was approved.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "permit_id"
+        ],
+        "properties": {
+          "permit_id": {
+            "type": "string",
+            "description": "The permit_id that osap_propose_action gave you."
+          },
+          "note": {
+            "type": "string",
+            "description": "What you did, in one sentence."
+          }
+        }
+      }
+    },
+    {
+      "name": "osap_acquire_lease",
+      "title": "Acquire Single-Writer Blast-Radius Lease",
+      "description": "Request a serialized single-writer lease and monotonic fence_version on a target resource before proposing mutations. Defaults agent_key to the authenticated caller identity.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resource_key",
+          "proposed_action"
+        ],
+        "properties": {
+          "agent_key": {
+            "type": "string"
+          },
+          "resource_key": {
+            "type": "string"
+          },
+          "proposed_action": {
+            "type": "string"
+          },
+          "case_reference": {
+            "type": "string"
+          },
+          "lease_seconds": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 3600
+          }
+        }
+      }
+    },
+    {
+      "name": "osap_handoff_capsule",
+      "title": "Yield Mid-Incident Continuity Capsule",
+      "description": "Transfer checked evidence, current hypothesis, and attempted actions upon stall, timeout, or kill-switch containment.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_reference",
+          "resource_key",
+          "current_hypothesis"
+        ],
+        "properties": {
+          "case_reference": {
+            "type": "string"
+          },
+          "from_agent_key": {
+            "type": "string"
+          },
+          "resource_key": {
+            "type": "string"
+          },
+          "checked_evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "current_hypothesis": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

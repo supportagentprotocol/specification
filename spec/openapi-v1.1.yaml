@@ -1,0 +1,272 @@
+openapi: 3.1.0
+info:
+  title: Open Support Agent Protocol (OSAP) Control Plane API
+  version: "1.1.0"
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+  description: >
+    Machine-readable OpenAPI 3.1 contract for OSAP v1.1: everything in v1.0 plus permits, with which an
+    agent makes one approved change itself. Covers governance, propose-only bounded actuation,
+    monotonic single-writer fencing, Continuity Capsule BCDR handoff, and CISO Trust Receipts.
+servers:
+  - url: https://{control_plane_host}
+    variables:
+      control_plane_host:
+        default: control-plane.example.com
+security:
+  - OidcWorkloadBearer: []
+  - PerAgentHmac: []
+  - PerAgentBearerToken: []
+paths:
+  /.well-known/support-agent.json:
+    get:
+      operationId: getSupportAgentManifest
+      summary: Retrieve signed OSAP v1.0 governance manifest & canonical SHA-256 fingerprint
+      security: []
+      responses:
+        "200":
+          description: OSAP v1.0 Support Agent Manifest
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/support-agent-manifest.schema.json"
+  /osap/v1/{tenant_id}/findings:
+    post:
+      operationId: submitFinding
+      summary: Submit a typed untrusted diagnostic finding (osap.finding.submit)
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/finding.schema.json"
+      responses:
+        "200":
+          description: Finding accepted, scanned for prompt injection, and cross-checked against live signals
+        "401":
+          description: Missing or invalid per-agent identity credential
+        "403":
+          description: Agent contained or identity/scope denied
+  /osap/v1/{tenant_id}/actions/propose:
+    post:
+      operationId: proposeAction
+      summary: Propose ONE bounded runner capability (zero raw shell, zero self-approval)
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/action-proposal.schema.json"
+      responses:
+        "200":
+          description: Proposal accepted and queued for control-plane approval (self_approval_permitted is always false)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, proposal_id, status, self_approval_permitted]
+                properties:
+                  ok: { type: boolean }
+                  proposal_id: { type: string }
+                  status: { type: string, enum: [pending_approval, approved_readonly, policy_approved] }
+                  fence_version: { type: [integer, "null"] }
+                  requires_human_approval: { type: boolean }
+                  self_approval_permitted: { type: boolean, const: false }
+                  permit_id: { type: string, description: "Only for a permit. The agent has no access yet." }
+                  done_by: { type: string, enum: [agent] }
+                  minutes: { type: integer, minimum: 1, description: "How long the access will be open after the approval." }
+        "401":
+          description: AUTH_REQUIRED
+        "403":
+          description: RAW_SHELL_FORBIDDEN, IDENTITY_OR_SCOPE_DENIED, PROMPT_INJECTION_BLOCKED, CAPABILITY_NOT_ALLOWED, CONTAINED, OWN_KEY_NEEDED, PERMIT_NOT_ALLOWED, PERMIT_REFUSED, or EXTERNAL_AGENT_BLOCKED
+        "409":
+          description: LOCK_CONFLICT, STALE_FENCE, ONE_AT_A_TIME, SERVICE_BUSY, or PERMIT_SETUP_NOT_FINISHED
+  /osap/v1/{tenant_id}/permits/{permit_id}:
+    get:
+      operationId: getPermitStatus
+      summary: May the agent make its approved change now? Only for the agent that asked, with its own credential
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: permit_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: wait
+          in: query
+          required: false
+          description: Hold the answer for up to this many seconds until something changes
+          schema: { type: number, minimum: 0, maximum: 20 }
+      responses:
+        "200":
+          description: The state of this permit
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/permit-status.schema.json"
+        "401":
+          description: AUTH_REQUIRED
+        "403":
+          description: OWN_KEY_NEEDED, CONTAINED, or EXTERNAL_AGENT_BLOCKED
+        "404":
+          description: PERMIT_NOT_FOUND
+  /osap/v1/{tenant_id}/permits/{permit_id}/done:
+    post:
+      operationId: reportPermitDone
+      summary: The agent finished its change, so its access closes now
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: permit_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, description: What the agent did in one sentence }
+      responses:
+        "200":
+          description: The state of this permit
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/permit-status.schema.json"
+        "401":
+          description: AUTH_REQUIRED
+        "403":
+          description: OWN_KEY_NEEDED, CONTAINED, or EXTERNAL_AGENT_BLOCKED
+        "404":
+          description: PERMIT_NOT_FOUND
+  /osap/v1/{tenant_id}/leases/acquire:
+    post:
+      operationId: acquireLease
+      summary: Acquire or renew a serialized single-writer blast-radius lease with monotonic fence_version
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agent_key, resource_key, proposed_action]
+              properties:
+                agent_key: { type: string }
+                resource_key: { type: string }
+                proposed_action: { type: string }
+                case_reference: { type: string }
+                lease_seconds: { type: integer, minimum: 5, maximum: 3600 }
+      responses:
+        "200":
+          description: Lease granted or renewed
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/lease.schema.json"
+        "401":
+          description: AUTH_REQUIRED
+        "403":
+          description: IDENTITY_OR_SCOPE_DENIED or CONTAINED_BY_KILL_SWITCH
+        "409":
+          description: LOCK_CONFLICT or STALE_FENCE
+  /osap/v1/{tenant_id}/leases/{lock_id}/release:
+    post:
+      operationId: releaseLease
+      summary: Release a single-writer blast-radius lease cleanly without auto-promoting competing agents
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: lock_id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Lease released
+        "401":
+          description: AUTH_REQUIRED
+        "403":
+          description: IDENTITY_OR_SCOPE_DENIED (caller does not own the active lease)
+  /osap/v1/{tenant_id}/capsules/handoff:
+    post:
+      operationId: handoffContinuityCapsule
+      summary: Yield a mid-incident Continuity Capsule for BCDR failover to a backup agent
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "../schemas/continuity-capsule.schema.json"
+      responses:
+        "200":
+          description: Continuity Capsule persisted and handed to backup agent with incremented fence_version
+  /osap/v1/{tenant_id}/receipts/{case_reference}:
+    get:
+      operationId: getTrustReceipt
+      summary: Retrieve tamper-evident SHA-256 CISO Trust Receipt for a governed incident
+      parameters:
+        - name: tenant_id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: case_reference
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OSAP v1.0 Trust Receipt (osap.receipt.v1)
+          content:
+            application/json:
+              schema:
+                $ref: "../schemas/trust-receipt.schema.json"
+        "401":
+          description: AUTH_REQUIRED
+        "403":
+          description: IDENTITY_OR_SCOPE_DENIED or EXTERNAL_AGENT_BLOCKED
+components:
+  securitySchemes:
+    OidcWorkloadBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived per-agent OIDC workload token (Entra FIC/MI, AWS STS, GCP WIF, or SPIFFE SVID).
+    PerAgentHmac:
+      type: apiKey
+      in: header
+      name: X-OSAP-Signature
+      description: Timed per-agent HMAC-SHA256 signature (`sha256=<hex>` over `<timestamp>.<body>`) paired with `X-OSAP-Agent`, `X-OSAP-Timestamp`, and `X-OSAP-Nonce`. Untimed signatures are rejected.
+    PerAgentBearerToken:
+      type: http
+      scheme: bearer
+      description: Revocable per-agent inbound Bearer token bound to a single registered external agent and resource scope (for MCP/REST clients without custom HMAC headers).

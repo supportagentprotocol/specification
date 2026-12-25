@@ -19,7 +19,7 @@ jobs:
           import json, pathlib
 
           schemas = sorted(pathlib.Path("schemas").glob("*.schema.json"))
-          assert len(schemas) >= 6, f"Expected >= 6 schemas, got {len(schemas)}"
+          assert len(schemas) >= 7, f"Expected >= 7 schemas, got {len(schemas)}"
           for f in schemas:
               doc = json.loads(f.read_text("utf-8"))
               assert doc.get("$schema") and doc.get("$id"), f"Missing $schema/$id in {f}"
@@ -42,6 +42,15 @@ jobs:
               "/osap/v1/{tenant_id}/receipts/{case_reference}:",
           ):
               assert p in oas, f"Missing OpenAPI path {p}"
+
+          v11 = {t["name"]: t for t in json.loads(pathlib.Path("spec/mcp-tools-v1.1.json").read_text("utf-8"))["tools"]}
+          assert set(v11) == names | {"osap_permit_status", "osap_report_done"}, f"v1.1 must have every v1.0 tool and the two for permits, got {sorted(v11)}"
+          oas11 = pathlib.Path("spec/openapi-v1.1.yaml").read_text("utf-8")
+          for line in oas.splitlines():
+              if line.startswith("  /"):
+                  assert line in oas11.splitlines(), f"v1.1 lost the v1.0 path {line.strip()}"
+          for p in ("/osap/v1/{tenant_id}/permits/{permit_id}:", "/osap/v1/{tenant_id}/permits/{permit_id}/done:"):
+              assert p in oas11, f"Missing v1.1 OpenAPI path {p}"
 
           print(f"Validated {len(schemas)} OSAP schemas, {len(names)} MCP tools, and OpenAPI 3.1 contract cleanly.")
           PY

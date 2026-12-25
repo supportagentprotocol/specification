@@ -26,6 +26,11 @@
       "type": "array",
       "items": { "type": "string", "maxLength": 300 }
     },
-    "idempotency_key": { "type": "string", "maxLength": 128 }
+    "idempotency_key": { "type": "string", "maxLength": 128 },
+    "delegation_token": {
+      "type": "string",
+      "maxLength": 512,
+      "description": "Since v1.1. One-time token from the requester, only where the control plane requires a delegation. Never stored, logged or used again."
+    }
   }
 }

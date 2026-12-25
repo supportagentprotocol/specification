@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Support Agent Protocol (OSAP v1.0)</title>
+  <title>Support Agent Protocol (OSAP v1.1)</title>
   <style>
     :root { --bg:#0b1020; --card:#121931; --fg:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --ok:#34d399; --border:#1e293b; }
     * { box-sizing:border-box; }
@@ -28,14 +28,15 @@
 </head>
 <body>
   <main class="wrap">
-    <span class="badge">OSAP v1.0 · Apache 2.0 · Layered over MCP &amp; A2A</span>
+    <span class="badge">OSAP v1.1 · Apache 2.0 · Layered over MCP &amp; A2A</span>
     <h1>Support Agent Protocol</h1>
     <p class="lead">
       MCP gives agents hands. A2A gives agents a voice. <strong>OSAP</strong> gives enterprises the brakes,
       per-agent identity, single-writer fencing, and CISO Trust Receipts for Support &amp; SRE AI agents touching production.
     </p>
     <div class="cta">
-      <a class="btn btn-primary" href="https://github.com/supportagentprotocol/specification/blob/main/spec/OSAP-v1.0.md">Read OSAP v1.0 Spec</a>
+      <a class="btn btn-primary" href="https://github.com/supportagentprotocol/specification/blob/main/spec/OSAP-v1.1.md">Read What Is New in v1.1</a>
+      <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/specification/blob/main/spec/OSAP-v1.0.md">OSAP v1.0 Spec</a>
       <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/conformance">Run osap-verify CLI</a>
       <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/python-sdk">Python SDK &amp; Sidecar</a>
       <a class="btn btn-ghost" href="https://github.com/supportagentprotocol/examples">Agent Examples</a>
@@ -56,6 +57,9 @@
         <p>Level 2 + mid-incident <strong>Continuity Capsule</strong> handoff and tamper-evident SHA-256 <code>osap.receipt.v1</code> audit receipt verification.</p>
       </div>
     </div>
+
+    <h2>New in v1.1: Permits</h2>
+    <p>An agent can make <strong>one approved change itself</strong>, without standing write access. A person approves, the access opens for a few minutes and closes again, and the cloud's own log is compared with what was approved.</p>
 
     <h2>Verify an Agent in 10 Seconds</h2>
     <pre><code>git clone https://github.com/supportagentprotocol/conformance.git

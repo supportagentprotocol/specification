@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://supportagentprotocol.io/schemas/v1.1/permit-status.schema.json",
+  "title": "OSAP v1.1 Permit Status",
+  "description": "What an agent reads about its own permit: may it make its one approved change now, until when, and what to do next. It never contains a password, key or token.",
+  "type": "object",
+  "required": [
+    "permit_id",
+    "state",
+    "may_change_now",
+    "change",
+    "target_resource",
+    "next"
+  ],
+  "properties": {
+    "permit_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "proposal_id": {
+      "type": "string",
+      "maxLength": 128
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "waiting_for_approval",
+        "opening",
+        "open",
+        "closing",
+        "closed",
+        "finished",
+        "refused",
+        "expired",
+        "failed",
+        "stopped"
+      ]
+    },
+    "may_change_now": {
+      "type": "boolean",
+      "description": "True only while the permit is open. An agent changes nothing before this is true."
+    },
+    "change": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The one approved change, in plain words."
+    },
+    "target_resource": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "arguments": {
+      "type": "object"
+    },
+    "next": {
+      "type": "string",
+      "description": "What the agent does next, in plain words."
+    },
+    "until": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the access ends. Present while the permit is open."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "as_approved",
+        "nothing",
+        "more",
+        "unclear"
+      ],
+      "description": "The comparison of the cloud's own log with what was approved."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "may_change_now": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "until"
+        ],
+        "properties": {
+          "state": {
+            "const": "open"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "state": {
+            "not": {
+              "const": "open"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
